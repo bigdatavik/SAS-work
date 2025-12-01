@@ -61,6 +61,19 @@ dashboard/config/README.md
 dashboard/config/VERSION_TRACKING_GUIDE.md
 GITHUB_CLEANUP_COMPLETE.md
 
+# Work in progress - exclude for now
+AUTOMATED_TESTING_GUIDE.md
+LINKEDIN_POST.md
+
+# Internal process documentation
+MAIN_BRANCH_READY.md
+
+# Archive folder - old versions of files
+archive/
+
+# Auto-generated grant commands (created by show_grant_commands.sh)
+grant_commands.sql
+
 # Test/cleanup scripts
 notebooks/cleanup_target_schemas.py
 notebooks/test_sas_conversion_with_fm.py

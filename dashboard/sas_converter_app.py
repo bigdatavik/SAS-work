@@ -730,7 +730,8 @@ def main():
         st.header("  File Input")
         
         # Source selection tabs
-        source_tab1, source_tab2, source_tab3 = st.tabs(["  Local", "  Workspace", "   Volume"])
+        # Note: Workspace tab commented out - can be re-enabled later if needed
+        source_tab1, source_tab3 = st.tabs(["  Local", "   Volume"])
         
         ### TAB 1: Local Upload ###
         with source_tab1:
@@ -755,47 +756,47 @@ def main():
                     })
                 st.success(f" Loaded {len(uploaded_files)} file(s)")
         
-        ### TAB 2: Workspace Files ###
-        with source_tab2:
-            st.caption("Select files from Databricks workspace")
-            
-            workspace_path = st.text_input(
-                "Workspace path",
-                value=f"/Workspace/Users/{username}/",
-                help="Enter the workspace folder path containing SAS files"
-            )
-            
-            if st.button("  Browse", key="browse_workspace"):
-                try:
-                    # List files using workspace API
-                    files = w.workspace.list(workspace_path)
-                    sas_files = [f for f in files if f.path.endswith('.sas')]
-                    
-                    if sas_files:
-                        selected_files = st.multiselect(
-                            f"Select SAS files ({len(sas_files)} found)",
-                            options=[f.path.split('/')[-1] for f in sas_files]
-                        )
-                        
-                        if st.button(" Load Selected", key="load_workspace"):
-                            st.session_state.sas_files = []
-                            for filename in selected_files:
-                                file_path = workspace_path.rstrip('/') + '/' + filename
-                                # Download file content
-                                content_bytes = w.workspace.download(file_path).contents.read()
-                                content = content_bytes.decode('utf-8')
-                                st.session_state.sas_files.append({
-                                    'filename': filename,
-                                    'content': content,
-                                    'source': 'workspace',
-                                    'path': file_path
-                                })
-                            st.success(f" Loaded {len(selected_files)} file(s)")
-                            st.rerun()
-                    else:
-                        st.warning("No .sas files found in this path")
-                except Exception as e:
-                    st.error(f" Error: {e}")
+        ### TAB 2: Workspace Files - COMMENTED OUT (can be re-enabled later) ###
+        # with source_tab2:
+        #     st.caption("Select files from Databricks workspace")
+        #     
+        #     workspace_path = st.text_input(
+        #         "Workspace path",
+        #         value=f"/Workspace/Users/{username}/",
+        #         help="Enter the workspace folder path containing SAS files"
+        #     )
+        #     
+        #     if st.button("  Browse", key="browse_workspace"):
+        #         try:
+        #             # List files using workspace API
+        #             files = w.workspace.list(workspace_path)
+        #             sas_files = [f for f in files if f.path.endswith('.sas')]
+        #             
+        #             if sas_files:
+        #                 selected_files = st.multiselect(
+        #                     f"Select SAS files ({len(sas_files)} found)",
+        #                     options=[f.path.split('/')[-1] for f in sas_files]
+        #                 )
+        #                 
+        #                 if st.button(" Load Selected", key="load_workspace"):
+        #                     st.session_state.sas_files = []
+        #                     for filename in selected_files:
+        #                         file_path = workspace_path.rstrip('/') + '/' + filename
+        #                         # Download file content
+        #                         content_bytes = w.workspace.download(file_path).contents.read()
+        #                         content = content_bytes.decode('utf-8')
+        #                         st.session_state.sas_files.append({
+        #                             'filename': filename,
+        #                             'content': content,
+        #                             'source': 'workspace',
+        #                             'path': file_path
+        #                         })
+        #                     st.success(f" Loaded {len(selected_files)} file(s)")
+        #                     st.rerun()
+        #             else:
+        #                 st.warning("No .sas files found in this path")
+        #         except Exception as e:
+        #             st.error(f" Error: {e}")
         
         ### TAB 3: Volume Files ###
         with source_tab3:
@@ -823,6 +824,10 @@ def main():
             
             st.caption(f"Path: `{volume_path}`")
             
+            # Initialize session state for volume files
+            if 'volume_files' not in st.session_state:
+                st.session_state.volume_files = []
+            
             if st.button("   Browse", key="browse_volume"):
                 try:
                     # List files in volume using Files API
@@ -830,32 +835,54 @@ def main():
                     sas_files = [f for f in files if f.path.endswith('.sas')]
                     
                     if sas_files:
-                        selected_files = st.multiselect(
-                            f"Select SAS files ({len(sas_files)} found)",
-                            options=[f.path.split('/')[-1] for f in sas_files],
-                            key="volume_multiselect"
-                        )
-                        
-                        if st.button(" Load Selected", key="load_volume"):
-                            st.session_state.sas_files = []
-                            for filename in selected_files:
-                                file_path = volume_path.rstrip('/') + '/' + filename
-                                # Download file content from volume
-                                content_bytes = w.files.download(file_path).contents.read()
-                                content = content_bytes.decode('utf-8')
-                                st.session_state.sas_files.append({
-                                    'filename': filename,
-                                    'content': content,
-                                    'source': 'volume',
-                                    'path': file_path,
-                                    'volume': f"{catalog}.{schema}.{volume}"
-                                })
-                            st.success(f" Loaded {len(selected_files)} file(s)")
-                            st.rerun()
+                        # Store files in session state
+                        st.session_state.volume_files = [f.path.split('/')[-1] for f in sas_files]
+                        st.session_state.volume_path = volume_path
+                        st.session_state.volume_catalog = catalog
+                        st.session_state.volume_schema = schema
+                        st.session_state.volume_name = volume
                     else:
+                        st.session_state.volume_files = []
                         st.warning("No .sas files found in this volume path")
                 except Exception as e:
+                    st.session_state.volume_files = []
                     st.error(f" Error: {e}")
+            
+            # Show file selector if files were found (persists across reruns)
+            if st.session_state.volume_files:
+                selected_files = st.multiselect(
+                    f"Select SAS files ({len(st.session_state.volume_files)} found)",
+                    options=st.session_state.volume_files,
+                    key="volume_multiselect"
+                )
+                
+                # Add spacing to prevent dropdown overlap
+                st.write("")
+                st.write("")
+                
+                if st.button(" Load Selected", key="load_volume", disabled=len(selected_files)==0):
+                    st.session_state.sas_files = []
+                    for filename in selected_files:
+                        file_path = st.session_state.volume_path.rstrip('/') + '/' + filename
+                        try:
+                            # Download file content from volume
+                            content_bytes = w.files.download(file_path).contents.read()
+                            content = content_bytes.decode('utf-8')
+                            st.session_state.sas_files.append({
+                                'filename': filename,
+                                'content': content,
+                                'source': 'volume',
+                                'path': file_path,
+                                'volume': f"{st.session_state.volume_catalog}.{st.session_state.volume_schema}.{st.session_state.volume_name}"
+                            })
+                        except Exception as e:
+                            st.error(f"Error loading {filename}: {e}")
+                    
+                    if st.session_state.sas_files:
+                        st.success(f" Loaded {len(selected_files)} file(s)")
+                        # Clear volume files after successful load
+                        st.session_state.volume_files = []
+                        st.rerun()
         
         # Show loaded files summary
         if st.session_state.sas_files:

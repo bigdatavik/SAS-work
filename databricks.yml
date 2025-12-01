@@ -14,6 +14,19 @@ variables:
     description: Target catalog for converted analytical outputs
     default: payer_analyst_dev
 
+  # Volume configuration for SAS source files
+  volume_catalog:
+    description: Catalog containing SAS source file volume
+    default: payer_dev
+
+  volume_schema:
+    description: Schema containing SAS source file volume
+    default: sas_migration
+
+  volume_name:
+    description: Volume name containing SAS source files
+    default: legacy_sas
+
   cluster_id:
     description: Cluster ID for running notebooks (optional - can use serverless)
     default: "0304-162117-qgsi1x04"

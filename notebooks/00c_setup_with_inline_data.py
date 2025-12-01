@@ -60,6 +60,26 @@ print(f"✅ {TARGET_CATALOG} created")
 # COMMAND ----------
 
 # MAGIC %md
+# MAGIC ## Step 2.5: Verify Catalog Ownership
+
+# COMMAND ----------
+
+# Get current user - they are automatically the owner of catalogs they create
+current_user = spark.sql("SELECT current_user() as user").collect()[0]["user"]
+
+print(f"👤 Current user: {current_user}")
+print(f"✅ {current_user} is the owner of newly created catalogs")
+print(f"   - {SOURCE_CATALOG}")
+print(f"   - {TARGET_CATALOG}")
+print()
+print("📝 As catalog owner, you can grant permissions to other principals via:")
+print("   - SQL: GRANT USE CATALOG ON CATALOG ... TO `principal`")
+print("   - SDK: w.grants.update(...)")
+print("   - Automated: deploy_streamlit_app.sh runs permission grant automatically")
+
+# COMMAND ----------
+
+# MAGIC %md
 # MAGIC ## Step 3: Create Schemas
 
 # COMMAND ----------
@@ -75,6 +95,37 @@ print("\n📂 Creating schemas in target catalog...")
 for schema in ["hedis_reports", "risk_adjustment", "claims_analytics", "provider_analytics", "member_analytics", "prior_auth_analytics"]:
     spark.sql(f"CREATE SCHEMA {TARGET_CATALOG}.{schema}")
     print(f"✅ {TARGET_CATALOG}.{schema}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Step 3.5: Create Volume Schema and Volume for SAS Files
+
+# COMMAND ----------
+
+VOLUME_SCHEMA = "sas_migration"
+VOLUME_NAME = "legacy_sas"
+
+print(f"📂 Creating volume schema: {SOURCE_CATALOG}.{VOLUME_SCHEMA}")
+spark.sql(f"CREATE SCHEMA IF NOT EXISTS {SOURCE_CATALOG}.{VOLUME_SCHEMA}")
+print(f"✅ {SOURCE_CATALOG}.{VOLUME_SCHEMA} created")
+
+print(f"📦 Creating volume: {SOURCE_CATALOG}.{VOLUME_SCHEMA}.{VOLUME_NAME}")
+spark.sql(f"CREATE VOLUME IF NOT EXISTS {SOURCE_CATALOG}.{VOLUME_SCHEMA}.{VOLUME_NAME}")
+print(f"✅ Volume created: {SOURCE_CATALOG}.{VOLUME_SCHEMA}.{VOLUME_NAME}")
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Step 3.6: Verify Volume Created
+
+# COMMAND ----------
+
+# Volume created successfully - SAS files will be uploaded by the setup script
+volume_path = f"/Volumes/{SOURCE_CATALOG}/{VOLUME_SCHEMA}/{VOLUME_NAME}"
+print(f"✅ Volume ready at: {volume_path}")
+print(f"📝 Note: SAS files are uploaded by the setup_databricks_assistant.sh script")
+print(f"   after this notebook completes.")
 
 # COMMAND ----------
 

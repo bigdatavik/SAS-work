@@ -1,205 +1,243 @@
-# Deployment Guide: When to Use Which Script
+# Deployment Guide: Two Ways to Use the Framework
 
-## 🎯 Two Deployment Options
+## 🎯 Overview
 
-### Option 1: `./reset_and_deploy.sh` (Full Reset)
-**⏱️ Time:** ~10 minutes  
-**Use when:**
-- ✅ First time setup
-- ✅ Changed catalogs/schemas
-- ✅ Changed sample data generation
-- ✅ Changed setup notebooks
-- ✅ Want to test from scratch
+This framework supports two different use cases:
+1. **Streamlit App** - Automated UI for batch conversions
+2. **Databricks Assistant** - Manual conversions in notebooks with AI guidance
 
-**What it does:**
-1. ✅ Validates bundle
-2. ✅ Deploys bundle
-3. ✅ Copies instructions to user home (NOT used by app!)
-4. ✅ **Drops catalogs** (payer_dev, payer_analyst_dev)
-5. ✅ **Recreates catalogs/schemas**
-6. ✅ **Loads 29,000 rows of sample data**
-7. ❌ Does NOT redeploy app (need to do separately)
+Each has its own deployment script.
 
 ---
 
-### Option 2: `./update_instructions.sh` (Quick Update) ⚡
+## Option 1: Deploy Streamlit App
+
+### Script: `./deploy_streamlit_app.sh`
+
 **⏱️ Time:** ~30 seconds  
+**Use for:** Deploying the web-based conversion app
+
 **Use when:**
-- ✅ **Only changed `.assistant_instructions.md`**
-- ✅ Testing conversion patterns
-- ✅ Fixing conversion errors
-- ✅ Adding new SAS function mappings
+- ✅ Changed `.assistant_instructions.md`
+- ✅ Changed app code (`sas_converter_app.py`, `utils.py`, etc.)
+- ✅ Testing conversion patterns in the app
+- ✅ Updating app dependencies
 
 **What it does:**
-1. ✅ Deploys bundle (updates `dashboard/config/.assistant_instructions.md`)
-2. ✅ Redeploys app (picks up new instructions)
-3. ⏩ **Skips catalog/data recreation** (20x faster!)
+1. ✅ Syncs instructions: `config/.assistant_instructions.md` → `dashboard/config/`
+2. ✅ Deploys bundle (uploads app files)
+3. ✅ Redeploys app (restarts with new code)
+4. ⏩ **Skips data setup** (fast!)
+
+**Quick Update:**
+```bash
+# Edit instructions or app code
+vim config/.assistant_instructions.md
+
+# Deploy app (30 seconds)
+./deploy_streamlit_app.sh
+
+# Refresh app in browser - done!
+```
+
+---
+
+## Option 2: Setup Databricks Assistant
+
+### Script: `./setup_databricks_assistant.sh`
+
+**⏱️ Time:** ~10 minutes  
+**Use for:** Setting up for manual notebook conversions with Databricks Assistant
+
+**Use when:**
+- ✅ First time setup
+- ✅ Setting up demo environment
+- ✅ Need fresh data for testing
+- ✅ Want to use Databricks Assistant for conversions
+
+**What it does:**
+1. ✅ Validates bundle
+2. ✅ Deploys bundle (notebooks, files)
+3. ✅ **Deploys instructions to your workspace folder** (for Databricks Assistant)
+4. ✅ **Drops and recreates catalogs** (payer_dev, payer_analyst_dev)
+5. ✅ **Loads 29,000 rows of sample data**
+6. ✅ Creates all schemas and tables
+
+**Full Setup:**
+```bash
+# Setup everything for Databricks Assistant
+./setup_databricks_assistant.sh
+
+# Open any notebook, use Databricks Assistant
+# Paste SAS code, ask: "Convert this to PySpark"
+```
 
 ---
 
 ## 📋 Quick Decision Tree
 
 ```
-Did you change ONLY .assistant_instructions.md?
-├─ YES → Use ./update_instructions.sh  (30 seconds)
-└─ NO
-   └─ Did you change catalogs, schemas, or data?
-      ├─ YES → Use ./reset_and_deploy.sh  (10 minutes)
-      └─ NO → Use ./update_instructions.sh  (30 seconds)
+What do you want to do?
+├─ Use Streamlit App for conversions?
+│  └─ Run: ./deploy_streamlit_app.sh  (30 seconds)
+│
+└─ Use Databricks Assistant in notebooks?
+   └─ Run: ./setup_databricks_assistant.sh  (10 minutes, one-time setup)
 ```
 
 ---
 
-## 🔍 What Changed in This Session
+## 💡 Understanding the Two Approaches
 
-**Before:** We used `./reset_and_deploy.sh` for every change
-- ❌ Unnecessarily dropped/recreated catalogs
-- ❌ Reloaded 29,000 rows each time
-- ❌ Waited 10 minutes per update
-- ❌ Step 3 (copy to user home) wasn't even used by app!
+### Where Instructions Are Used
 
-**After:** Use `./update_instructions.sh` for instructions changes
-- ✅ Only updates what changed
-- ✅ Keeps existing data
-- ✅ Takes 30 seconds
-- ✅ App picks up new instructions immediately
+**Streamlit App** (`deploy_streamlit_app.sh`)
+- Reads from: `dashboard/config/.assistant_instructions.md`
+- Calls LLM directly with instructions embedded in prompts
+- Users interact via web UI
+- No manual prompting needed
 
----
+**Databricks Assistant** (`setup_databricks_assistant.sh`)
+- Reads from: `/Workspace/Users/{user}/.assistant_instructions.md`
+- Databricks Assistant uses these instructions automatically
+- Users work in notebooks, ask Assistant to convert
+- Interactive, manual approach
 
-## 💡 Architecture Clarification
-
-### Where Instructions Are Stored
-
-**Location 1: `/Workspace/Users/{user}/.assistant_instructions.md`**
-- Created by: `reset_and_deploy.sh` (Step 3)
-- Used by: Databricks Assistant (in notebooks)
-- Purpose: Auto-complete in notebook cells
-
-**Location 2: `dashboard/config/.assistant_instructions.md`**
-- Created by: Bundle deployment
-- Used by: **Streamlit app** (our converter)
-- Purpose: **This is what the app actually reads!**
-
-**Key Insight:** The app reads from Location 2 (its own bundle), NOT from Location 1!
+**Key Point:** These are two independent ways to use the same conversion logic!
 
 ---
 
 ## 📝 Examples
 
-### Example 1: Adding Date Casting Pattern (Today's Change)
+### Example 1: Update App with New Conversion Pattern
 ```bash
 # Edit config/.assistant_instructions.md
 vim config/.assistant_instructions.md
 
-# Quick update (30 seconds)
-./update_instructions.sh
+# Deploy updated app (30 seconds)
+./deploy_streamlit_app.sh
 
 # Refresh app in browser - done!
 ```
 
-### Example 2: Adding New Sample Data Table
+### Example 2: Setup Fresh Demo Environment with Databricks Assistant
 ```bash
-# Edit notebooks/00c_setup_with_inline_data.py
-vim notebooks/00c_setup_with_inline_data.py
+# Setup everything: data + notebooks + assistant instructions
+./setup_databricks_assistant.sh
 
-# Full reset needed (10 minutes)
-./reset_and_deploy.sh
-
-# Then deploy app
-databricks apps deploy sas-converter ...
+# Open notebooks, use Databricks Assistant to convert SAS
+# Notebooks 01-08 show example conversions
 ```
 
-### Example 3: Changing App UI
+### Example 3: Both App and Assistant
 ```bash
-# Edit dashboard/sas_converter_app.py
-vim dashboard/sas_converter_app.py
+# Setup Assistant + demo data (one time)
+./setup_databricks_assistant.sh
 
-# Just redeploy app (skip bundle deploy if no config changes)
-databricks apps deploy sas-converter \
-  --source-code-path /Workspace/Users/.../dashboard \
-  --profile DEFAULT
+# Deploy/update the app (as needed)
+./deploy_streamlit_app.sh
+
+# Now you have both: app for automation, Assistant for manual work
 ```
 
 ---
 
-## 🚀 Recommended Workflow
+## 🚀 Recommended Workflows
 
-**During development (iterating on instructions):**
+**Workflow 1: Developing the Streamlit App**
 ```bash
-# 1. Edit instructions
+# 1. Edit instructions or app code
 vim config/.assistant_instructions.md
 
-# 2. Quick update
-./update_instructions.sh
+# 2. Quick deploy (30 seconds)
+./deploy_streamlit_app.sh
 
 # 3. Test in app
 # 4. Repeat steps 1-3 as needed
 ```
 
-**For production deployment:**
+**Workflow 2: Setting Up for Demos**
 ```bash
-# Full reset to ensure clean environment
-./reset_and_deploy.sh
+# Full setup with data (one time)
+./setup_databricks_assistant.sh
 
-# Then deploy app
-databricks apps deploy sas-converter ...
+# Shows:
+# - Notebooks 01-08 with SAS → PySpark/SQL conversions
+# - Sample data for testing
+# - Databricks Assistant configured
+```
+
+**Workflow 3: Production Deployment (Both Tools)**
+```bash
+# Setup backend (data + notebooks)
+./setup_databricks_assistant.sh
+
+# Deploy frontend (app)
+./deploy_streamlit_app.sh
+
+# Result: Full environment with both conversion methods
 ```
 
 ---
 
 ## ⚠️ Common Mistakes
 
-**Mistake 1:** Using full reset for instructions changes
+**Mistake 1:** Running full setup when you just need to update the app
 ```bash
-# ❌ SLOW - Takes 10 minutes
-./reset_and_deploy.sh
+# ❌ SLOW - Takes 10 minutes, drops data
+./setup_databricks_assistant.sh
 
-# ✅ FAST - Takes 30 seconds
-./update_instructions.sh
+# ✅ FAST - Takes 30 seconds, no data loss
+./deploy_streamlit_app.sh
 ```
 
-**Mistake 2:** Thinking user home instructions affect the app
+**Mistake 2:** Confusing which tool reads which instructions
 ```
-# ❌ WRONG ASSUMPTION
-"I need to copy instructions to /Workspace/Users/{user}/ for the app"
+# Streamlit App reads: dashboard/config/.assistant_instructions.md
+# Databricks Assistant reads: /Workspace/Users/{user}/.assistant_instructions.md
 
-# ✅ CORRECT
-"The app reads from dashboard/config/.assistant_instructions.md"
+# They're independent! Update the one you're using.
 ```
 
-**Mistake 3:** Not redeploying app after instructions change
+**Mistake 3:** Not understanding the two different use cases
 ```bash
-# ❌ INCOMPLETE - Bundle deployed but app not updated
-databricks bundle deploy
+# ❌ CONFUSED - Mixing the two approaches
+"I ran setup_databricks_assistant.sh, why doesn't the app work?"
 
-# ✅ COMPLETE - Both bundle and app deployed
-./update_instructions.sh
+# ✅ CLEAR - They're separate tools
+# For app: ./deploy_streamlit_app.sh
+# For Assistant: ./setup_databricks_assistant.sh
 ```
 
 ---
 
 ## 📊 Performance Comparison
 
-| Task | Full Reset | Quick Update | Savings |
-|------|-----------|-------------|---------|
-| Bundle deploy | 10s | 10s | 0s |
-| Copy instructions | 5s | ⏩ Skipped | 5s |
-| Drop catalogs | 20s | ⏩ Skipped | 20s |
-| Create catalogs | 30s | ⏩ Skipped | 30s |
-| Load data | 500s | ⏩ Skipped | 500s |
-| App deploy | Manual | 10s | -10s |
-| **TOTAL** | **~10 min** | **~30 sec** | **~9.5 min** |
-
-**Result:** Quick update is **20x faster** for instructions-only changes! 🚀
+| Task | Full Setup | App Deploy | Difference |
+|------|-----------|-----------|-------------|
+| Validate bundle | 5s | 5s | Same |
+| Deploy bundle | 10s | 10s | Same |
+| Deploy instructions to workspace | 5s | ⏩ Skipped | +5s |
+| Drop catalogs | 20s | ⏩ Skipped | +20s |
+| Create catalogs/schemas | 30s | ⏩ Skipped | +30s |
+| Load 29,000 rows data | 500s | ⏩ Skipped | +500s |
+| Redeploy app | ⏩ N/A | 10s | +10s |
+| **TOTAL** | **~10 min** | **~30 sec** | **20x faster** |
 
 ---
 
 ## 🎯 Summary
 
-- Use `./update_instructions.sh` for 95% of your work (instructions iteration)
-- Use `./reset_and_deploy.sh` for initial setup or data changes
-- The app reads from `dashboard/config/.assistant_instructions.md` (not user home)
-- Always redeploy the app after changing instructions!
+**Two Independent Tools:**
+- `./deploy_streamlit_app.sh` - Deploys web UI for automated conversions (30 sec)
+- `./setup_databricks_assistant.sh` - Sets up notebooks + data + Assistant (10 min)
+
+**When to Use Each:**
+- **App**: Quick iterations, testing patterns, self-service for users
+- **Assistant**: Full demos, manual conversions, teaching/learning
+
+**Pro Tip:** Run setup once, then iterate on the app with quick deploys!
+
 
 
 

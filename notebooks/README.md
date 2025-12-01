@@ -16,7 +16,7 @@ This will:
 **Or use the automated script:**
 ```bash
 cd /Users/vik.malhotra/SAS-work
-./reset_and_deploy.sh
+./setup_databricks_assistant.sh
 ```
 
 ---
@@ -109,7 +109,7 @@ Empty schemas ready for converted analytics:
 ### One-Time Setup
 ```bash
 # Option 1: Via script (recommended)
-./reset_and_deploy.sh
+./setup_databricks_assistant.sh
 
 # Option 2: Manual
 databricks bundle deploy --profile DEFAULT
@@ -149,11 +149,12 @@ A: Historical reference showing the evolution of the setup approach
 A: No, they're independent. Run any workflow you want to demonstrate.
 
 **Q: How do I clean up and start fresh?**
-A: Just run `./reset_and_deploy.sh` - it handles everything!
+A: Just run `./setup_databricks_assistant.sh` - it drops and recreates catalogs with fresh data!
 
 ---
 
 **Need help?** See the main README: `/Users/vik.malhotra/SAS-work/README.md`
+
 
 
 

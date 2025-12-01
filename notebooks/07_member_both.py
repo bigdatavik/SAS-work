@@ -1,6 +1,61 @@
 # Databricks notebook source
 # MAGIC %md
 # MAGIC # Member Analytics: Both PySpark & SQL Side-by-Side
+# MAGIC 
+# MAGIC **Purpose**: Compare PySpark vs SQL for same business logic
+# MAGIC 
+# MAGIC **Pattern**: PROC SQL → Both PySpark DataFrame API AND SQL
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Original SAS Code
+# MAGIC 
+# MAGIC From `legacy_sas/member_analytics.sas`:
+# MAGIC 
+# MAGIC ```sas
+# MAGIC /***************************************************************************
+# MAGIC  * STEP 4: Churn risk summary
+# MAGIC  ***************************************************************************/
+# MAGIC PROC SQL;
+# MAGIC     CREATE TABLE churn_risk_summary AS
+# MAGIC     SELECT 
+# MAGIC         churn_risk_category,
+# MAGIC         COUNT(DISTINCT member_id) AS member_count,
+# MAGIC         AVG(enrollment_months) AS avg_enrollment_months,
+# MAGIC         AVG(total_cost) AS avg_total_cost,
+# MAGIC         AVG(churn_risk_score) AS avg_churn_score,
+# MAGIC         SUM(total_cost) AS total_member_cost
+# MAGIC     FROM member_segmentation
+# MAGIC     GROUP BY churn_risk_category
+# MAGIC     ORDER BY 
+# MAGIC         CASE churn_risk_category
+# MAGIC             WHEN 'HIGH_RISK' THEN 1
+# MAGIC             WHEN 'MEDIUM_RISK' THEN 2
+# MAGIC             WHEN 'LOW_RISK' THEN 3
+# MAGIC         END;
+# MAGIC QUIT;
+# MAGIC ```
+
+# COMMAND ----------
+
+# MAGIC %md
+# MAGIC ## Conversion Pattern
+# MAGIC 
+# MAGIC **SAS Pattern**: PROC SQL with GROUP BY  
+# MAGIC **Choice**: Can convert to EITHER PySpark OR SQL (both shown below!)
+# MAGIC 
+# MAGIC **When to use PySpark**:
+# MAGIC - Complex transformations with UDFs
+# MAGIC - Programmatic control flow
+# MAGIC - Data engineering workflows
+# MAGIC 
+# MAGIC **When to use SQL**:
+# MAGIC - Analyst-friendly syntax
+# MAGIC - Simple aggregations/joins
+# MAGIC - Business users read the code
+# MAGIC 
+# MAGIC **Performance**: Both are equally fast - choose based on team preference!
 
 # COMMAND ----------
 
