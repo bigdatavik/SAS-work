@@ -1,0 +1,9 @@
+{
+  "SOURCE_CATALOG": "payer_dev",
+  "SOURCE_SCHEMA": "analytics_gold",
+  "TARGET_CATALOG": "payer_analyst_dev",
+  "TARGET_SCHEMA": "hedis_reports",
+  "DOMAIN": "Healthcare Payer Analytics",
+  "LIST_YOUR_USE_CASES": "HEDIS measures, risk adjustment, claims analytics, prior authorization"
+}
+

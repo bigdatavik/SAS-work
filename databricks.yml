@@ -1,0 +1,65 @@
+# Databricks Asset Bundle Configuration
+# SAS to Databricks Payer Migration Demo
+# This project demonstrates how Assistant Instructions accelerate SAS code migration
+
+bundle:
+  name: sas-payer-migration-demo
+
+variables:
+  source_catalog:
+    description: Source catalog with existing gold tables
+    default: payer_dev
+
+  target_catalog:
+    description: Target catalog for converted analytical outputs
+    default: payer_analyst_dev
+
+  cluster_id:
+    description: Cluster ID for running notebooks (optional - can use serverless)
+    default: "0304-162117-qgsi1x04"
+
+workspace:
+  host: https://adb-984752964297111.11.azuredatabricks.net
+  profile: DEFAULT
+
+targets:
+  dev:
+    mode: development
+    default: true
+    workspace:
+      root_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev
+      file_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev/files
+
+# Sync files to Databricks workspace
+sync:
+  include:
+    - config/**
+    - legacy_sas/**
+    - notebooks/**
+    - app/**
+    - dashboard/**
+    - README.md
+    - ARCHITECTURE.md
+    - DEMO_SCRIPT.md
+
+# Deploy the assistant instructions file
+# Note: config/ folder is synced to bundle directory (reference copy)
+#       The script also deploys .assistant_instructions.md to user home directory:
+#       /Workspace/Users/vik.malhotra@databricks.com/.assistant_instructions.md
+#       This is where Databricks Assistant automatically reads instructions.
+resources:
+  apps:
+    sas_converter:
+      name: "sas-converter"
+      description: "SAS to Databricks Code Converter"
+      source_code_path: ./dashboard
+
+  jobs:
+    setup_payer_demo:
+      name: "[${bundle.target}] Setup Payer Migration Demo"
+      tasks:
+        - task_key: setup_catalogs_and_data
+          notebook_task:
+            notebook_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev/files/notebooks/00c_setup_with_inline_data
+            source: WORKSPACE
+          existing_cluster_id: ${var.cluster_id}
