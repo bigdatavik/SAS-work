@@ -1,9 +1,0 @@
-{
-  "SOURCE_CATALOG": "finance_raw",
-  "SOURCE_SCHEMA": "transactions_gold",
-  "TARGET_CATALOG": "finance_analytics",
-  "TARGET_SCHEMA": "reports",
-  "DOMAIN": "Financial Services",
-  "LIST_YOUR_USE_CASES": "fraud detection, transaction analysis, customer segmentation"
-}
-
