@@ -75,12 +75,7 @@ SAS-work/
 │
 ├── databricks.yml                     # Databricks Asset Bundle config
 ├── reset_and_deploy.sh               # Full deployment script
-├── update_instructions.sh            # Quick update script
-│
-└── archive/                          # Historical code & docs
-    ├── old_modular_app/             # Previous architecture
-    ├── analysis_docs/               # Development notes (34 files)
-    └── old_scripts/                 # Deprecated scripts
+└── update_instructions.sh            # Quick update script
 
 ```
 
@@ -129,7 +124,6 @@ Switch between models in `dashboard/app.yaml`:
 - **[DEMO_SCRIPT.md](DEMO_SCRIPT.md)** - Demo walkthrough
 - **[DEPLOYMENT_GUIDE.md](DEPLOYMENT_GUIDE.md)** - Detailed deployment instructions
 - **[AUTOMATED_TESTING_GUIDE.md](AUTOMATED_TESTING_GUIDE.md)** - Testing procedures
-- **[MY_ENVIRONMENT.md](MY_ENVIRONMENT.md)** - Environment configuration & lessons learned
 
 ---
 
@@ -242,6 +236,18 @@ databricks bundle validate
 
 ---
 
+## Personal Setup (Optional)
+
+This project uses comprehensive instruction files for optimal LLM conversion. You can:
+
+1. **Use as-is**: The included `.assistant_instructions.md` files work out of the box
+2. **Customize**: Copy `.assistant_instructions.md` to your own environment tracking
+3. **Extend**: Add your own industry-specific rules and patterns
+
+Note: The authors use centralized configuration management for personal development, but this is optional.
+
+---
+
 ## Contributing
 
 This is production code from a 3-day development sprint with comprehensive lessons learned. Key improvements validated:
@@ -251,22 +257,23 @@ This is production code from a 3-day development sprint with comprehensive lesso
 - Comprehensive error prevention
 - Healthcare payer-specific patterns
 
-See `archive/analysis_docs/` for detailed development history (34 documents).
+Contributions welcome! Please test thoroughly before submitting PRs.
 
 ---
 
 ## License
 
-Internal use - Healthcare Payer Analytics Team
+MIT License - See LICENSE file for details
 
 ---
 
 ## Support
 
 For issues or questions:
-1. Check `MY_ENVIRONMENT.md` for common patterns
-2. Review `archive/analysis_docs/` for historical context
-3. Test with `./update_instructions.sh`
+1. Review the comprehensive `.assistant_instructions.md` for conversion patterns
+2. Check troubleshooting section above for common issues
+3. Test with `./update_instructions.sh` for quick iterations
+4. Open an issue on GitHub with details and error logs
 
 ---
 
