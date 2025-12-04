@@ -2,92 +2,62 @@
 # MAGIC %md
 # MAGIC # Claims Analytics: SAS to SQL Demo
 # MAGIC 
-# MAGIC **Purpose**: Demonstrate conversion of SAS logic to Databricks SQL
+# MAGIC **Purpose**: Demonstrate PROC SQL claims analysis conversion using Databricks Assistant
 # MAGIC 
-# MAGIC **Pattern**: DATA step + PROC SQL → Pure SQL with CASE WHEN
+# MAGIC **Scenario**: Claims adjudication and denial analysis
+
+# COMMAND ----------
+
+# Configuration widgets with viksas defaults
+dbutils.widgets.text("source_catalog", "viksas_payer_dev")
+dbutils.widgets.text("target_catalog", "viksas_payer_analyst_dev")
+
+SOURCE_CATALOG = dbutils.widgets.get("source_catalog")
+TARGET_CATALOG = dbutils.widgets.get("target_catalog")
+
+print(f"✅ Source: {SOURCE_CATALOG}.analytics_gold")
+print(f"✅ Target: {TARGET_CATALOG}.claims_analytics")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Original SAS Code
+# MAGIC ## Legacy SAS Code
 # MAGIC 
 # MAGIC From `legacy_sas/claims_analytics.sas`:
 # MAGIC 
 # MAGIC ```sas
-# MAGIC /***************************************************************************
-# MAGIC  * STEP 2: Apply cost threshold flags
-# MAGIC  ***************************************************************************/
-# MAGIC DATA claims_categorized;
-# MAGIC     SET claims_input;
-# MAGIC     
-# MAGIC     /* Assign cost category */
-# MAGIC     IF claim_amount < &low_threshold THEN DO;
-# MAGIC         cost_category = 'LOW_COST';
-# MAGIC         category_order = 1;
-# MAGIC     END;
-# MAGIC     ELSE IF claim_amount >= &low_threshold AND claim_amount < &high_threshold THEN DO;
-# MAGIC         cost_category = 'STANDARD_COST';
-# MAGIC         category_order = 2;
-# MAGIC     END;
-# MAGIC     ELSE IF claim_amount >= &high_threshold AND claim_amount < &very_high_threshold THEN DO;
-# MAGIC         cost_category = 'HIGH_COST';
-# MAGIC         category_order = 3;
-# MAGIC     END;
-# MAGIC     ELSE DO;
-# MAGIC         cost_category = 'VERY_HIGH_COST';
-# MAGIC         category_order = 4;
-# MAGIC     END;
-# MAGIC RUN;
-# MAGIC 
-# MAGIC /***************************************************************************
-# MAGIC  * STEP 3: Cost category summary
-# MAGIC  ***************************************************************************/
+# MAGIC /* Denial rate analysis */
 # MAGIC PROC SQL;
-# MAGIC     CREATE TABLE cost_category_summary AS
+# MAGIC     CREATE TABLE denial_analysis AS
 # MAGIC     SELECT 
-# MAGIC         cost_category,
-# MAGIC         COUNT(*) AS claim_count,
-# MAGIC         SUM(claim_amount) AS total_amount,
-# MAGIC         AVG(claim_amount) AS avg_amount
-# MAGIC     FROM claims_categorized
-# MAGIC     GROUP BY cost_category
-# MAGIC     ORDER BY cost_category;
+# MAGIC         service_type,
+# MAGIC         provider_specialty,
+# MAGIC         COUNT(*) AS total_claims,
+# MAGIC         SUM(CASE WHEN payment_status = 'DENIED' THEN 1 ELSE 0 END) AS denied_claims,
+# MAGIC         CALCULATED denied_claims / CALCULATED total_claims * 100 AS denial_rate,
+# MAGIC         SUM(billed_amount) AS total_billed,
+# MAGIC         SUM(paid_amount) AS total_paid,
+# MAGIC         (SUM(billed_amount) - SUM(paid_amount)) AS variance
+# MAGIC     FROM payer_dev.analytics_gold.claims
+# MAGIC     WHERE service_date >= '2023-01-01'
+# MAGIC     GROUP BY service_type, provider_specialty
+# MAGIC     HAVING COUNT(*) >= 100
+# MAGIC     ORDER BY denial_rate DESC;
 # MAGIC QUIT;
 # MAGIC ```
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Conversion Pattern
+# MAGIC ## 🎯 LIVE DEMO - Use Databricks Assistant
 # MAGIC 
-# MAGIC **SAS Pattern**: DATA step IF/THEN + PROC SQL  
-# MAGIC **SQL Pattern**: Single CREATE TABLE with CASE WHEN + GROUP BY
-# MAGIC 
-# MAGIC **Key Changes**:
-# MAGIC - SAS `IF...THEN DO...END` → SQL `CASE WHEN...THEN...END`
-# MAGIC - Two-step process (DATA + PROC SQL) → Single SQL statement
-# MAGIC - More concise, SQL-native approach
-# MAGIC - Same business logic, cleaner syntax
+# MAGIC **Instructions**:
+# MAGIC 1. Copy the PROC SQL code above
+# MAGIC 2. Paste below with prompt: "Convert to Databricks SQL with viksas catalogs"
+# MAGIC 3. Invoke Assistant (Cmd+I)
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE viksas_payer_analyst_dev.claims_analytics.cost_analysis_sql AS
-# MAGIC SELECT 
-# MAGIC     CASE 
-# MAGIC         WHEN claim_amount < 1000 THEN 'LOW_COST'
-# MAGIC         WHEN claim_amount >= 1000 AND claim_amount < 10000 THEN 'STANDARD_COST'
-# MAGIC         WHEN claim_amount >= 10000 AND claim_amount < 50000 THEN 'HIGH_COST'
-# MAGIC         ELSE 'VERY_HIGH_COST'
-# MAGIC     END AS cost_flag,
-# MAGIC     COUNT(*) AS claim_count,
-# MAGIC     SUM(claim_amount) AS total_amount,
-# MAGIC     AVG(claim_amount) AS avg_amount
-# MAGIC FROM viksas_payer_dev.analytics_gold.claims_summary
-# MAGIC GROUP BY cost_flag
-# MAGIC ORDER BY cost_flag;
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC SELECT * FROM viksas_payer_analyst_dev.claims_analytics.cost_analysis_sql;
+# MAGIC -- Your converted SQL here
+# MAGIC -- Expected: CREATE OR REPLACE TABLE viksas_payer_analyst_dev.claims_analytics.denial_analysis

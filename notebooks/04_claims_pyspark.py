@@ -2,104 +2,67 @@
 # MAGIC %md
 # MAGIC # Claims Analytics: SAS to PySpark Demo
 # MAGIC 
-# MAGIC **Purpose**: Demonstrate conversion of SAS DATA step logic to PySpark DataFrame API
+# MAGIC **Purpose**: Demonstrate claims processing conversion using Databricks Assistant
 # MAGIC 
-# MAGIC **Pattern**: DATA step IF/THEN → F.when().otherwise()
+# MAGIC **Scenario**: Analyze claims by service type and payment status
+
+# COMMAND ----------
+
+# Configuration widgets with viksas defaults
+dbutils.widgets.text("source_catalog", "viksas_payer_dev")
+dbutils.widgets.text("target_catalog", "viksas_payer_analyst_dev")
+
+SOURCE_CATALOG = dbutils.widgets.get("source_catalog")
+TARGET_CATALOG = dbutils.widgets.get("target_catalog")
+
+print(f"✅ Source: {SOURCE_CATALOG}.analytics_gold")
+print(f"✅ Target: {TARGET_CATALOG}.claims_analytics")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Original SAS Code
+# MAGIC ## Legacy SAS Code
 # MAGIC 
 # MAGIC From `legacy_sas/claims_analytics.sas`:
 # MAGIC 
 # MAGIC ```sas
-# MAGIC /***************************************************************************
-# MAGIC  * STEP 2: Apply cost threshold flags
-# MAGIC  ***************************************************************************/
-# MAGIC DATA claims_categorized;
-# MAGIC     SET claims_input;
-# MAGIC     
-# MAGIC     /* Assign cost category */
-# MAGIC     IF claim_amount < &low_threshold THEN DO;
-# MAGIC         cost_category = 'LOW_COST';
-# MAGIC         category_order = 1;
-# MAGIC     END;
-# MAGIC     ELSE IF claim_amount >= &low_threshold AND claim_amount < &high_threshold THEN DO;
-# MAGIC         cost_category = 'STANDARD_COST';
-# MAGIC         category_order = 2;
-# MAGIC     END;
-# MAGIC     ELSE IF claim_amount >= &high_threshold AND claim_amount < &very_high_threshold THEN DO;
-# MAGIC         cost_category = 'HIGH_COST';
-# MAGIC         category_order = 3;
-# MAGIC     END;
-# MAGIC     ELSE DO;
-# MAGIC         cost_category = 'VERY_HIGH_COST';
-# MAGIC         category_order = 4;
-# MAGIC     END;
-# MAGIC     
-# MAGIC     /* Flag high-cost claims for review */
-# MAGIC     IF claim_amount >= &high_threshold THEN high_cost_flag = 1;
-# MAGIC     ELSE high_cost_flag = 0;
+# MAGIC /* Claims summary by service type */
+# MAGIC PROC MEANS DATA=payer_dev.analytics_gold.claims 
+# MAGIC            NWAY NOPRINT;
+# MAGIC     CLASS service_type payment_status;
+# MAGIC     VAR billed_amount paid_amount;
+# MAGIC     OUTPUT OUT=claims_summary
+# MAGIC         N=claim_count
+# MAGIC         SUM=total_billed total_paid
+# MAGIC         MEAN=avg_billed avg_paid;
 # MAGIC RUN;
 # MAGIC 
-# MAGIC /***************************************************************************
-# MAGIC  * STEP 3: Cost category summary
-# MAGIC  ***************************************************************************/
-# MAGIC PROC SQL;
-# MAGIC     CREATE TABLE cost_category_summary AS
-# MAGIC     SELECT 
-# MAGIC         cost_category,
-# MAGIC         COUNT(*) AS claim_count,
-# MAGIC         SUM(claim_amount) AS total_amount,
-# MAGIC         AVG(claim_amount) AS avg_amount
-# MAGIC     FROM claims_categorized
-# MAGIC     GROUP BY cost_category
-# MAGIC     ORDER BY cost_category;
-# MAGIC QUIT;
+# MAGIC /* Calculate payment rates */
+# MAGIC DATA claims_with_rates;
+# MAGIC     SET claims_summary;
+# MAGIC     payment_rate = total_paid / total_billed;
+# MAGIC     avg_payment_rate = avg_paid / avg_billed;
+# MAGIC     
+# MAGIC     /* Flag high-cost claims */
+# MAGIC     IF avg_billed > 10000 THEN cost_category = 'High';
+# MAGIC     ELSE IF avg_billed > 5000 THEN cost_category = 'Medium';
+# MAGIC     ELSE cost_category = 'Low';
+# MAGIC RUN;
 # MAGIC ```
 
 # COMMAND ----------
 
-# MAGIC %md
-# MAGIC ## Conversion Pattern
-# MAGIC 
-# MAGIC **SAS Pattern**: Nested IF/THEN/ELSE in DATA step  
-# MAGIC **PySpark Pattern**: Chained `.withColumn()` with `F.when().otherwise()`
-# MAGIC 
-# MAGIC **Key Changes**:
-# MAGIC - SAS `IF...THEN DO...END` → PySpark `F.when(...)`
-# MAGIC - Multiple conditions chained with `.when()` 
-# MAGIC - Final `ELSE` → `.otherwise()`
-# MAGIC - SAS aggregation (PROC SQL) → PySpark `.groupBy().agg()`
+# 🎯 LIVE DEMO CELL - Use Databricks Assistant Here
+#
+# Instructions:
+# 1. Copy the SAS code above
+# 2. Paste below with prompt: "Convert to PySpark using viksas_payer_dev"
+# 3. Invoke Assistant (Cmd+I)
+#
+# Expected patterns:
+# - PROC MEANS → .groupBy().agg()
+# - DATA step → .withColumn()
+# - IF/THEN/ELSE → F.when().otherwise()
 
-# COMMAND ----------
+# Your converted code here
 
-from pyspark.sql import functions as F
-
-claims_df = spark.read.table("viksas_payer_dev.analytics_gold.claims_summary")
-
-# Apply cost threshold flags (DATA step equivalent)
-claims_categorized_df = claims_df.withColumn(
-    "cost_flag",
-    F.when(F.col("claim_amount") < 1000, "LOW_COST")
-     .when((F.col("claim_amount") >= 1000) & (F.col("claim_amount") < 10000), "STANDARD_COST")
-     .when((F.col("claim_amount") >= 10000) & (F.col("claim_amount") < 50000), "HIGH_COST")
-     .otherwise("VERY_HIGH_COST")
-)
-
-# Aggregate by cost category
-cost_summary_df = claims_categorized_df.groupBy("cost_flag").agg(
-    F.count("*").alias("claim_count"),
-    F.sum("claim_amount").alias("total_amount"),
-    F.avg("claim_amount").alias("avg_amount")
-).orderBy("cost_flag")
-
-display(cost_summary_df)
-
-# COMMAND ----------
-
-cost_summary_df.write.mode("overwrite").saveAsTable(
-    "viksas_payer_analyst_dev.claims_analytics.cost_analysis"
-)
-print("✅ Written to viksas_payer_analyst_dev.claims_analytics.cost_analysis")

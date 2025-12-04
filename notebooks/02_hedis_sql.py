@@ -1,104 +1,62 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # HEDIS Reporting: SAS to Databricks SQL Conversion Demo
+# MAGIC # HEDIS Reporting: SAS to SQL Demo
 # MAGIC 
-# MAGIC **Purpose**: Same SAS code as notebook 01, but converted to Databricks SQL
+# MAGIC **Purpose**: Demonstrate live conversion of PROC SQL to Databricks SQL using Databricks Assistant
 # MAGIC 
-# MAGIC **Key Difference**: SQL is analyst-friendly and maps directly from PROC SQL
-# MAGIC 
-# MAGIC **Key Conversions**:
-# MAGIC - PROC SQL → Databricks SQL
-# MAGIC - Implicit joins → Explicit JOIN keywords
-# MAGIC - SAS date '01JAN2023'd → ISO '2023-01-01'
+# MAGIC **Scenario**: HEDIS measure calculations with SQL
+
+# COMMAND ----------
+
+# Configuration widgets with viksas defaults
+dbutils.widgets.text("source_catalog", "viksas_payer_dev")
+dbutils.widgets.text("target_catalog", "viksas_payer_analyst_dev")
+
+SOURCE_CATALOG = dbutils.widgets.get("source_catalog")
+TARGET_CATALOG = dbutils.widgets.get("target_catalog")
+
+print(f"✅ Source: {SOURCE_CATALOG}.analytics_gold")
+print(f"✅ Target: {TARGET_CATALOG}.hedis_reports")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Legacy SAS Code (Same as Notebook 01)
+# MAGIC ## Legacy SAS Code
+# MAGIC 
+# MAGIC From `legacy_sas/hedis_reports.sas`:
 # MAGIC 
 # MAGIC ```sas
+# MAGIC /* HEDIS BCS compliance by age group */
 # MAGIC PROC SQL;
-# MAGIC     CREATE TABLE bcs_summary AS
+# MAGIC     CREATE TABLE hedis_bcs_by_age AS
 # MAGIC     SELECT 
 # MAGIC         age_group,
-# MAGIC         COUNT(DISTINCT member_id) AS denominator,
-# MAGIC         COUNT(DISTINCT CASE WHEN compliant = 1 THEN member_id END) AS numerator,
-# MAGIC         CALCULATED numerator / CALCULATED denominator * 100 AS compliance_rate
-# MAGIC     FROM hedis_measures
-# MAGIC     WHERE measure_id = 'BCS'
-# MAGIC       AND service_date >= '01JAN2023'd 
-# MAGIC       AND service_date <= '31DEC2023'd
-# MAGIC       AND hospice_flag = 0
-# MAGIC       AND mastectomy_flag = 0
-# MAGIC       AND opt_out_flag = 0
-# MAGIC     GROUP BY age_group
-# MAGIC     ORDER BY age_group;
+# MAGIC         measure_year,
+# MAGIC         COUNT(*) AS total_members,
+# MAGIC         SUM(CASE WHEN numerator = 1 THEN 1 ELSE 0 END) AS compliant,
+# MAGIC         CALCULATED compliant / CALCULATED total_members * 100 AS compliance_pct
+# MAGIC     FROM payer_dev.analytics_gold.hedis_measures
+# MAGIC     WHERE measure_id = 'BCS' 
+# MAGIC       AND age BETWEEN 50 AND 74
+# MAGIC     GROUP BY age_group, measure_year
+# MAGIC     ORDER BY measure_year DESC, age_group;
 # MAGIC QUIT;
 # MAGIC ```
 
 # COMMAND ----------
 
-# MAGIC %sql
-# MAGIC -- Converted Databricks SQL
-# MAGIC -- Instructions applied: Three-level namespace, ISO dates, explicit aggregations
-# MAGIC 
-# MAGIC CREATE OR REPLACE TABLE viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql AS
-# MAGIC SELECT 
-# MAGIC     age_group,
-# MAGIC     COUNT(DISTINCT member_id) AS denominator,
-# MAGIC     COUNT(DISTINCT CASE WHEN compliant = 1 THEN member_id END) AS numerator,
-# MAGIC     ROUND((COUNT(DISTINCT CASE WHEN compliant = 1 THEN member_id END) * 100.0 / COUNT(DISTINCT member_id)), 2) AS compliance_rate,
-# MAGIC     2023 AS measure_year
-# MAGIC FROM viksas_payer_dev.analytics_gold.hedis_measures
-# MAGIC WHERE measure_id = 'BCS'
-# MAGIC   AND service_date >= '2023-01-01'  -- ISO format
-# MAGIC   AND service_date <= '2023-12-31'  -- ISO format
-# MAGIC   AND hospice_flag = 0
-# MAGIC   AND mastectomy_flag = 0
-# MAGIC   AND opt_out_flag = 0
-# MAGIC GROUP BY age_group
-# MAGIC ORDER BY age_group;
-
-# COMMAND ----------
-
-# MAGIC %sql
-# MAGIC -- Verify results
-# MAGIC SELECT * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql;
-
-# COMMAND ----------
-
 # MAGIC %md
-# MAGIC ## Compare PySpark vs SQL Outputs
+# MAGIC ## 🎯 LIVE DEMO - Use Databricks Assistant
+# MAGIC 
+# MAGIC **Instructions**:
+# MAGIC 1. Copy the SAS code above
+# MAGIC 2. Paste into the SQL cell below
+# MAGIC 3. Add prompt: "Convert to Databricks SQL using viksas catalogs"
+# MAGIC 4. Invoke Assistant (Cmd+I)
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT 'PySpark' as method, * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary
-# MAGIC UNION ALL
-# MAGIC SELECT 'SQL' as method, * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql
-# MAGIC ORDER BY method, age_group;
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC ## Key Points
-# MAGIC 
-# MAGIC **When to Use SQL**:
-# MAGIC - PROC SQL maps directly to Databricks SQL
-# MAGIC - Analysts with SQL background
-# MAGIC - Simple aggregations and joins
-# MAGIC - Business users need to read the code
-# MAGIC 
-# MAGIC **When to Use PySpark**:
-# MAGIC - Complex transformations requiring UDFs
-# MAGIC - Array/list processing
-# MAGIC - Data engineering workflows
-# MAGIC - Need programmatic control
-# MAGIC 
-# MAGIC **Both produce identical results!**
-
-
-
-
-
-
+# MAGIC -- Your converted SQL will appear here
+# MAGIC -- Expected: CREATE OR REPLACE TABLE viksas_payer_analyst_dev.hedis_reports...
+# MAGIC -- Reading from: viksas_payer_dev.analytics_gold.hedis_measures

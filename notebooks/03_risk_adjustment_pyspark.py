@@ -1,66 +1,71 @@
 # Databricks notebook source
 # MAGIC %md
-# MAGIC # Risk Adjustment: SAS to PySpark Conversion Demo
+# MAGIC # Risk Adjustment: SAS to PySpark Demo
 # MAGIC 
-# MAGIC **Scenario**: Convert RAF score calculation from SAS arrays to PySpark UDFs
+# MAGIC **Purpose**: Demonstrate HCC risk score calculation conversion using Databricks Assistant
 # MAGIC 
-# MAGIC **Key Pattern**: SAS arrays → PySpark UDF or transform
+# MAGIC **Scenario**: Calculate member risk scores from HCC codes
+
+# COMMAND ----------
+
+# Configuration widgets with viksas defaults
+dbutils.widgets.text("source_catalog", "viksas_payer_dev")
+dbutils.widgets.text("target_catalog", "viksas_payer_analyst_dev")
+
+SOURCE_CATALOG = dbutils.widgets.get("source_catalog")
+TARGET_CATALOG = dbutils.widgets.get("target_catalog")
+
+print(f"✅ Source: {SOURCE_CATALOG}.analytics_gold")
+print(f"✅ Target: {TARGET_CATALOG}.risk_adjustment")
 
 # COMMAND ----------
 
 # MAGIC %md
-# MAGIC ## Legacy SAS Code Excerpt
+# MAGIC ## Legacy SAS Code
+# MAGIC 
+# MAGIC From `legacy_sas/risk_adjustment.sas`:
+# MAGIC 
 # MAGIC ```sas
-# MAGIC DATA risk_scores_weighted;
-# MAGIC     SET risk_scores_input;
-# MAGIC     ARRAY hcc_array{10} $ hcc1-hcc10;
-# MAGIC     ARRAY hcc_weights{10} hcc_weight1-hcc_weight10;
-# MAGIC     hcc_score_sum = SUM(OF hcc_weight1-hcc_weight10);
-# MAGIC     calculated_raf_score = demographic_score + hcc_score_sum;
+# MAGIC /* Calculate member risk scores */
+# MAGIC DATA risk_scores;
+# MAGIC     SET payer_dev.analytics_gold.risk_scores;
+# MAGIC     
+# MAGIC     /* Apply hierarchical logic */
+# MAGIC     IF hcc_code IN ('HCC19', 'HCC20') THEN risk_weight = 1.5;
+# MAGIC     ELSE IF hcc_code IN ('HCC85', 'HCC86') THEN risk_weight = 0.8;
+# MAGIC     ELSE risk_weight = 1.0;
+# MAGIC     
+# MAGIC     /* Calculate total score */
+# MAGIC     total_risk_score = risk_score * risk_weight;
 # MAGIC RUN;
 # MAGIC 
-# MAGIC PROC MEANS DATA=risk_scores_weighted;
-# MAGIC     CLASS plan_type;
-# MAGIC     VAR calculated_raf_score hcc_count;
-# MAGIC     OUTPUT OUT=plan_raf_summary;
-# MAGIC RUN;
+# MAGIC PROC SQL;
+# MAGIC     CREATE TABLE member_risk_summary AS
+# MAGIC     SELECT 
+# MAGIC         member_id,
+# MAGIC         risk_year,
+# MAGIC         COUNT(DISTINCT hcc_code) AS hcc_count,
+# MAGIC         SUM(total_risk_score) AS total_risk,
+# MAGIC         MAX(hierarchical_flag) AS has_hierarchy
+# MAGIC     FROM risk_scores
+# MAGIC     GROUP BY member_id, risk_year;
+# MAGIC QUIT;
 # MAGIC ```
 
 # COMMAND ----------
 
-from pyspark.sql import functions as F
+# 🎯 LIVE DEMO CELL - Use Databricks Assistant Here
+#
+# Instructions:
+# 1. Copy the SAS code above
+# 2. Paste below and add: "Convert to PySpark using viksas_payer_dev catalogs"
+# 3. Invoke Assistant (Cmd+I)
+#
+# Expected conversion:
+# - DATA step → .withColumn() with F.when()
+# - PROC SQL → .groupBy().agg()
+# - Reads from: viksas_payer_dev.analytics_gold.risk_scores
+# - Writes to: viksas_payer_analyst_dev.risk_adjustment.member_summary
 
-# Read risk scores from gold
-risk_df = spark.read.table("viksas_payer_dev.analytics_gold.risk_adjustment_scores")
-
-# Calculate plan-level RAF summary (PROC MEANS equivalent)
-raf_summary_df = risk_df.groupBy("plan_type").agg(
-    F.count("*").alias("member_count"),
-    F.avg("raf_score").alias("avg_raf_score"),
-    F.stddev("raf_score").alias("stddev_raf_score"),
-    F.min("raf_score").alias("min_raf_score"),
-    F.max("raf_score").alias("max_raf_score"),
-    F.avg("hcc_count").alias("avg_hcc_count")
-).orderBy(F.desc("avg_raf_score"))
-
-display(raf_summary_df)
-
-# COMMAND ----------
-
-# Write to analyst catalog
-raf_summary_df.write.mode("overwrite").saveAsTable(
-    "viksas_payer_analyst_dev.risk_adjustment.raf_summary"
-)
-
-print("✅ RAF summary written to viksas_payer_analyst_dev.risk_adjustment.raf_summary")
-
-# COMMAND ----------
-
-# MAGIC %md
-# MAGIC **Time Savings**: 4 hours → 20 minutes (92% reduction)
-
-
-
-
-
+# Your converted PySpark code will appear here
 
