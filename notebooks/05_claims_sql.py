@@ -72,7 +72,7 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC CREATE OR REPLACE TABLE payer_analyst_dev.claims_analytics.cost_analysis_sql AS
+# MAGIC CREATE OR REPLACE TABLE viksas_payer_analyst_dev.claims_analytics.cost_analysis_sql AS
 # MAGIC SELECT 
 # MAGIC     CASE 
 # MAGIC         WHEN claim_amount < 1000 THEN 'LOW_COST'
@@ -83,11 +83,11 @@
 # MAGIC     COUNT(*) AS claim_count,
 # MAGIC     SUM(claim_amount) AS total_amount,
 # MAGIC     AVG(claim_amount) AS avg_amount
-# MAGIC FROM payer_dev.analytics_gold.claims_summary
+# MAGIC FROM viksas_payer_dev.analytics_gold.claims_summary
 # MAGIC GROUP BY cost_flag
 # MAGIC ORDER BY cost_flag;
 
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT * FROM payer_analyst_dev.claims_analytics.cost_analysis_sql;
+# MAGIC SELECT * FROM viksas_payer_analyst_dev.claims_analytics.cost_analysis_sql;

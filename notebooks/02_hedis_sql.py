@@ -42,14 +42,14 @@
 # MAGIC -- Converted Databricks SQL
 # MAGIC -- Instructions applied: Three-level namespace, ISO dates, explicit aggregations
 # MAGIC 
-# MAGIC CREATE OR REPLACE TABLE payer_analyst_dev.hedis_reports.bcs_summary_sql AS
+# MAGIC CREATE OR REPLACE TABLE viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql AS
 # MAGIC SELECT 
 # MAGIC     age_group,
 # MAGIC     COUNT(DISTINCT member_id) AS denominator,
 # MAGIC     COUNT(DISTINCT CASE WHEN compliant = 1 THEN member_id END) AS numerator,
 # MAGIC     ROUND((COUNT(DISTINCT CASE WHEN compliant = 1 THEN member_id END) * 100.0 / COUNT(DISTINCT member_id)), 2) AS compliance_rate,
 # MAGIC     2023 AS measure_year
-# MAGIC FROM payer_dev.analytics_gold.hedis_measures
+# MAGIC FROM viksas_payer_dev.analytics_gold.hedis_measures
 # MAGIC WHERE measure_id = 'BCS'
 # MAGIC   AND service_date >= '2023-01-01'  -- ISO format
 # MAGIC   AND service_date <= '2023-12-31'  -- ISO format
@@ -63,7 +63,7 @@
 
 # MAGIC %sql
 # MAGIC -- Verify results
-# MAGIC SELECT * FROM payer_analyst_dev.hedis_reports.bcs_summary_sql;
+# MAGIC SELECT * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql;
 
 # COMMAND ----------
 
@@ -73,9 +73,9 @@
 # COMMAND ----------
 
 # MAGIC %sql
-# MAGIC SELECT 'PySpark' as method, * FROM payer_analyst_dev.hedis_reports.bcs_summary
+# MAGIC SELECT 'PySpark' as method, * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary
 # MAGIC UNION ALL
-# MAGIC SELECT 'SQL' as method, * FROM payer_analyst_dev.hedis_reports.bcs_summary_sql
+# MAGIC SELECT 'SQL' as method, * FROM viksas_payer_analyst_dev.hedis_reports.bcs_summary_sql
 # MAGIC ORDER BY method, age_group;
 
 # COMMAND ----------

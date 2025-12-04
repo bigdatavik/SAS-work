@@ -9,9 +9,12 @@ from pyspark.sql.types import *
 from datetime import datetime, timedelta
 import random
 
-# Configuration
-SOURCE_CATALOG = "payer_dev"
-TARGET_CATALOG = "payer_analyst_dev"
+# Get catalog names from job parameters (with viksas defaults)
+dbutils.widgets.text("source_catalog", "viksas_payer_dev")
+dbutils.widgets.text("target_catalog", "viksas_payer_analyst_dev")
+
+SOURCE_CATALOG = dbutils.widgets.get("source_catalog")
+TARGET_CATALOG = dbutils.widgets.get("target_catalog")
 
 print(f"✅ Source Catalog: {SOURCE_CATALOG}")
 print(f"✅ Target Catalog: {TARGET_CATALOG}")

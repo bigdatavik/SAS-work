@@ -26,12 +26,12 @@
 
 # MAGIC %sql
 # MAGIC -- Show all created tables
-# MAGIC SHOW TABLES IN payer_analyst_dev.hedis_reports;
-# MAGIC SHOW TABLES IN payer_analyst_dev.risk_adjustment;
-# MAGIC SHOW TABLES IN payer_analyst_dev.claims_analytics;
-# MAGIC SHOW TABLES IN payer_analyst_dev.provider_analytics;
-# MAGIC SHOW TABLES IN payer_analyst_dev.member_analytics;
-# MAGIC SHOW TABLES IN payer_analyst_dev.prior_auth_analytics;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.hedis_reports;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.risk_adjustment;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.claims_analytics;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.provider_analytics;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.member_analytics;
+# MAGIC SHOW TABLES IN viksas_payer_analyst_dev.prior_auth_analytics;
 
 # COMMAND ----------
 

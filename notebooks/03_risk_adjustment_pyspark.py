@@ -31,7 +31,7 @@
 from pyspark.sql import functions as F
 
 # Read risk scores from gold
-risk_df = spark.read.table("payer_dev.analytics_gold.risk_adjustment_scores")
+risk_df = spark.read.table("viksas_payer_dev.analytics_gold.risk_adjustment_scores")
 
 # Calculate plan-level RAF summary (PROC MEANS equivalent)
 raf_summary_df = risk_df.groupBy("plan_type").agg(
@@ -49,10 +49,10 @@ display(raf_summary_df)
 
 # Write to analyst catalog
 raf_summary_df.write.mode("overwrite").saveAsTable(
-    "payer_analyst_dev.risk_adjustment.raf_summary"
+    "viksas_payer_analyst_dev.risk_adjustment.raf_summary"
 )
 
-print("✅ RAF summary written to payer_analyst_dev.risk_adjustment.raf_summary")
+print("✅ RAF summary written to viksas_payer_analyst_dev.risk_adjustment.raf_summary")
 
 # COMMAND ----------
 

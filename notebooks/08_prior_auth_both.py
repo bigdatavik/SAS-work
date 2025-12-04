@@ -55,7 +55,7 @@
 
 from pyspark.sql import functions as F
 
-auth_df = spark.read.table("payer_dev.analytics_gold.prior_auth_summary")
+auth_df = spark.read.table("viksas_payer_dev.analytics_gold.prior_auth_summary")
 
 # PySpark version
 auth_summary_df = auth_df.groupBy("auth_type", "status").agg(
@@ -64,7 +64,7 @@ auth_summary_df = auth_df.groupBy("auth_type", "status").agg(
 )
 
 auth_summary_df.write.mode("overwrite").saveAsTable(
-    "payer_analyst_dev.prior_auth_analytics.auth_summary_pyspark"
+    "viksas_payer_analyst_dev.prior_auth_analytics.auth_summary_pyspark"
 )
 
 display(auth_summary_df)
@@ -73,11 +73,11 @@ display(auth_summary_df)
 
 # MAGIC %sql
 # MAGIC -- SQL version
-# MAGIC CREATE OR REPLACE TABLE payer_analyst_dev.prior_auth_analytics.auth_summary_sql AS
+# MAGIC CREATE OR REPLACE TABLE viksas_payer_analyst_dev.prior_auth_analytics.auth_summary_sql AS
 # MAGIC SELECT 
 # MAGIC     auth_type,
 # MAGIC     status,
 # MAGIC     COUNT(*) AS auth_count,
 # MAGIC     AVG(turnaround_days) AS avg_turnaround
-# MAGIC FROM payer_dev.analytics_gold.prior_auth_summary
+# MAGIC FROM viksas_payer_dev.analytics_gold.prior_auth_summary
 # MAGIC GROUP BY auth_type, status;

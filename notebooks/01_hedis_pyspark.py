@@ -6,8 +6,8 @@
 # MAGIC 
 # MAGIC **Scenario**: 
 # MAGIC - Legacy SAS program calculates HEDIS BCS (Breast Cancer Screening) measure
-# MAGIC - Reads from: `payer_dev.analytics_gold.hedis_measures`
-# MAGIC - Writes to: `payer_analyst_dev.hedis_reports.bcs_summary`
+# MAGIC - Reads from: `viksas_payer_dev.analytics_gold.hedis_measures`
+# MAGIC - Writes to: `viksas_payer_analyst_dev.hedis_reports.bcs_summary`
 # MAGIC 
 # MAGIC **Key Conversions**:
 # MAGIC - PROC FREQ → `.groupBy().count()`
@@ -66,8 +66,8 @@
 # MAGIC ## Converted PySpark Code
 # MAGIC 
 # MAGIC **Instructions Applied**: The `.assistant_instructions.md` file automatically provides:
-# MAGIC - Source catalog: `payer_dev.analytics_gold`
-# MAGIC - Target catalog: `payer_analyst_dev.hedis_reports`
+# MAGIC - Source catalog: `viksas_payer_dev.analytics_gold`
+# MAGIC - Target catalog: `viksas_payer_analyst_dev.hedis_reports`
 # MAGIC - PROC SQL → `.groupBy().agg()`
 # MAGIC - PROC FREQ → `.groupBy().count()`
 # MAGIC - SAS date '01JAN2023'd → ISO format '2023-01-01'
@@ -79,7 +79,7 @@ from pyspark.sql import functions as F
 from pyspark.sql.window import Window
 
 # Step 1: Read HEDIS measures from gold layer
-hedis_df = spark.read.table("payer_dev.analytics_gold.hedis_measures")
+hedis_df = spark.read.table("viksas_payer_dev.analytics_gold.hedis_measures")
 
 # Filter for BCS measure and measurement year 2023
 hedis_bcs_df = hedis_df.filter(
@@ -133,7 +133,7 @@ display(freq_summary_df)
 # COMMAND ----------
 
 # Write to analyst catalog (following instruction file patterns)
-target_table = "payer_analyst_dev.hedis_reports.bcs_summary"
+target_table = "viksas_payer_analyst_dev.hedis_reports.bcs_summary"
 
 bcs_summary_df.write.mode("overwrite").saveAsTable(target_table)
 
@@ -148,7 +148,7 @@ print(f"   Rows: {spark.table(target_table).count():,}")
 # COMMAND ----------
 
 # Display final table
-display(spark.table("payer_analyst_dev.hedis_reports.bcs_summary"))
+display(spark.table("viksas_payer_analyst_dev.hedis_reports.bcs_summary"))
 
 # COMMAND ----------
 

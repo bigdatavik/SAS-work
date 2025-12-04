@@ -77,7 +77,7 @@
 
 from pyspark.sql import functions as F
 
-claims_df = spark.read.table("payer_dev.analytics_gold.claims_summary")
+claims_df = spark.read.table("viksas_payer_dev.analytics_gold.claims_summary")
 
 # Apply cost threshold flags (DATA step equivalent)
 claims_categorized_df = claims_df.withColumn(
@@ -100,6 +100,6 @@ display(cost_summary_df)
 # COMMAND ----------
 
 cost_summary_df.write.mode("overwrite").saveAsTable(
-    "payer_analyst_dev.claims_analytics.cost_analysis"
+    "viksas_payer_analyst_dev.claims_analytics.cost_analysis"
 )
-print("✅ Written to payer_analyst_dev.claims_analytics.cost_analysis")
+print("✅ Written to viksas_payer_analyst_dev.claims_analytics.cost_analysis")
