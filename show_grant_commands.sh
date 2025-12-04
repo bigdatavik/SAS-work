@@ -5,16 +5,48 @@
 
 set -e
 
+#=============================================================================
+# Utility Functions
+#=============================================================================
+# Extract user prefix from email (e.g., vik.malhotra@databricks.com -> vik)
+extract_user_prefix() {
+    local email="$1"
+    local username="${email%%@*}"
+    local prefix="${username%%.*}"
+    if [ ${#prefix} -lt 3 ]; then
+        prefix="${username:0:3}"
+    fi
+    prefix=$(echo "$prefix" | tr -d '._' | tr '[:upper:]' '[:lower:]')
+    echo "$prefix"
+}
+
+#=============================================================================
+# Configuration
+#=============================================================================
+PROFILE="${DATABRICKS_PROFILE:-DEFAULT_azure}"
+
 echo "╔════════════════════════════════════════════════════════════════╗"
 echo "║  App Permission Grant Commands                                 ║"
 echo "╚════════════════════════════════════════════════════════════════╝"
 echo ""
 
-# Get the app service principal
-APP_NAME="sas-converter"
-PROFILE="${DATABRICKS_PROFILE:-DEFAULT_azure}"
+# Auto-detect current Databricks user
+if command -v jq &> /dev/null; then
+    DATABRICKS_USER=$(databricks current-user me --profile $PROFILE --output json 2>/dev/null | jq -r .userName)
+else
+    DATABRICKS_USER=$(databricks current-user me --profile $PROFILE 2>/dev/null | grep -o '"userName":"[^"]*"' | cut -d'"' -f4)
+fi
 
-echo "🔍 Getting app service principal..."
+# Extract user prefix and add "sas" suffix
+USER_PREFIX=$(extract_user_prefix "$DATABRICKS_USER")
+USER_PREFIX="${USER_PREFIX}sas"
+
+# Build resource names
+APP_NAME="${USER_PREFIX}-sas-converter"
+SOURCE_CATALOG="${USER_PREFIX}_payer_dev"
+TARGET_CATALOG="${USER_PREFIX}_payer_analyst_dev"
+
+echo "🔍 Getting app service principal for: $APP_NAME"
 
 APP_JSON=$(databricks apps get $APP_NAME --profile $PROFILE --output json 2>/dev/null)
 
@@ -46,17 +78,17 @@ cat << EOF
 -- Service Principal UUID: $APP_SP_UUID
 
 -- Volume access (required for browsing SAS files)
-GRANT USE CATALOG ON CATALOG payer_dev TO \`$APP_SP_UUID\`;
-GRANT USE SCHEMA ON SCHEMA payer_dev.sas_migration TO \`$APP_SP_UUID\`;
-GRANT READ VOLUME ON VOLUME payer_dev.sas_migration.legacy_sas TO \`$APP_SP_UUID\`;
+GRANT USE CATALOG ON CATALOG $SOURCE_CATALOG TO \`$APP_SP_UUID\`;
+GRANT USE SCHEMA ON SCHEMA $SOURCE_CATALOG.sas_migration TO \`$APP_SP_UUID\`;
+GRANT READ VOLUME ON VOLUME $SOURCE_CATALOG.sas_migration.legacy_sas TO \`$APP_SP_UUID\`;
 
 -- Data access (optional - for preview features)
-GRANT SELECT ON CATALOG payer_dev TO \`$APP_SP_UUID\`;
-GRANT USE CATALOG ON CATALOG payer_analyst_dev TO \`$APP_SP_UUID\`;
-GRANT SELECT ON CATALOG payer_analyst_dev TO \`$APP_SP_UUID\`;
+GRANT SELECT ON CATALOG $SOURCE_CATALOG TO \`$APP_SP_UUID\`;
+GRANT USE CATALOG ON CATALOG $TARGET_CATALOG TO \`$APP_SP_UUID\`;
+GRANT SELECT ON CATALOG $TARGET_CATALOG TO \`$APP_SP_UUID\`;
 
 -- Verify the grants
-SHOW GRANTS ON VOLUME payer_dev.sas_migration.legacy_sas;
+SHOW GRANTS ON VOLUME $SOURCE_CATALOG.sas_migration.legacy_sas;
 EOF
 echo ""
 echo "═══════════════════════════════════════════════════════════════"

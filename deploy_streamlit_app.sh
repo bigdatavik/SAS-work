@@ -112,10 +112,33 @@ echo ""
 
 # Step 2: Redeploy app (picks up new instructions)
 echo "🚀 Step 2/4: Redeploying app..."
-databricks apps deploy ${USER_PREFIX}-sas-converter \
-  --source-code-path /Workspace/Users/$DATABRICKS_USER/.bundle/${USER_PREFIX}-sas-payer-migration-demo/dev/files/dashboard \
-  --profile $PROFILE
-echo "✅ App redeployed"
+
+# Check if there's a deployment in progress and wait if needed
+APP_NAME="${USER_PREFIX}-sas-converter"
+MAX_RETRIES=12
+RETRY_DELAY=10
+
+for i in $(seq 1 $MAX_RETRIES); do
+    echo "   Attempt $i/$MAX_RETRIES..."
+    
+    # Try to deploy
+    if databricks apps deploy $APP_NAME \
+        --source-code-path /Workspace/Users/$DATABRICKS_USER/.bundle/${USER_PREFIX}-sas-payer-migration-demo/dev/files/dashboard \
+        --profile $PROFILE 2>&1; then
+        echo "✅ App redeployed successfully"
+        break
+    else
+        if [ $i -lt $MAX_RETRIES ]; then
+            echo "   ⏳ Deployment in progress or failed. Waiting ${RETRY_DELAY}s before retry..."
+            sleep $RETRY_DELAY
+        else
+            echo "❌ App deployment failed after $MAX_RETRIES attempts"
+            echo "   You can manually deploy with:"
+            echo "   databricks apps deploy $APP_NAME --source-code-path /Workspace/Users/$DATABRICKS_USER/.bundle/${USER_PREFIX}-sas-payer-migration-demo/dev/files/dashboard --profile $PROFILE"
+            exit 1
+        fi
+    fi
+done
 echo ""
 
 echo "🔐 Step 3/4: App permissions setup required..."

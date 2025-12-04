@@ -26,35 +26,35 @@ env:
   # User prefix for resource naming (will be viksas for user vik.malhotra)
   - name: "USER_PREFIX"
     value: "viksas" # USER_PREFIX
-  
+
   # Source catalog with existing gold tables from mainframe
   - name: "SOURCE_CATALOG"
     value: "viksas_payer_dev" # SOURCE_CATALOG
-  
+
   # Target catalog for converted SAS→PySpark analytical outputs
   - name: "TARGET_CATALOG"
     value: "viksas_payer_analyst_dev" # TARGET_CATALOG
-  
+
   # Default schema in source catalog
   - name: "SOURCE_SCHEMA"
     value: "analytics_gold"
-  
+
   # Default schema in target catalog
   - name: "TARGET_SCHEMA"
     value: "default"
-  
+
   # Volume catalog for browsing SAS files
   - name: "VOLUME_CATALOG"
     value: "viksas_payer_dev"
-  
+
   # Volume schema
   - name: "VOLUME_SCHEMA"
     value: "sas_migration"
-  
+
   # Volume name containing legacy SAS files
   - name: "VOLUME_NAME"
     value: "legacy_sas"
-  
+
   # Legacy language identifier (for UI display)
   - name: "LEGACY_LANGUAGE"
     value: "SAS"

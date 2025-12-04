@@ -300,7 +300,14 @@ OUTPUT MODE: PySpark DataFrame API
 """
             
             # Build comprehensive system prompt with ALL critical rules from 3 days of work
-            system_prompt = f"""You are a SAS to Databricks converter for healthcare payer systems.
+            # START WITH THE LOADED INSTRUCTIONS FILE (contains all detailed patterns)
+            system_prompt = f"""{self.instructions}
+
+===================================
+ADDITIONAL CRITICAL CONVERSION RULES
+===================================
+
+You are a SAS to Databricks converter for healthcare payer systems.
 
 {mode_instructions}
 
@@ -804,11 +811,11 @@ def main():
             
             col1, col2, col3 = st.columns(3)
             with col1:
-                catalog = st.text_input("Catalog", value="payer_dev", key="vol_catalog")
+                catalog = st.text_input("Catalog", value=os.getenv("VOLUME_CATALOG", "payer_dev"), key="vol_catalog")
             with col2:
-                schema = st.text_input("Schema", value="sas_migration", key="vol_schema")
+                schema = st.text_input("Schema", value=os.getenv("VOLUME_SCHEMA", "sas_migration"), key="vol_schema")
             with col3:
-                volume = st.text_input("Volume", value="legacy_sas", key="vol_volume")
+                volume = st.text_input("Volume", value=os.getenv("VOLUME_NAME", "legacy_sas"), key="vol_volume")
             
             subdirectory = st.text_input(
                 "Subdirectory (optional)",
@@ -926,12 +933,12 @@ def main():
             st.markdown("**Source (Read From)**")
             source_catalog = st.text_input(
                 "Source Catalog",
-                value="payer_dev",
+                value=os.getenv("SOURCE_CATALOG", "payer_dev"),
                 help="Catalog where source data is located"
             )
             source_schema = st.text_input(
                 "Source Schema",
-                value="analytics_gold",
+                value=os.getenv("SOURCE_SCHEMA", "analytics_gold"),
                 help="Schema with gold tables to read from"
             )
         
@@ -939,12 +946,12 @@ def main():
             st.markdown("**Target (Write To)**")
             target_catalog = st.text_input(
                 "Target Catalog",
-                value="payer_analyst_dev",
+                value=os.getenv("TARGET_CATALOG", "payer_analyst_dev"),
                 help="Catalog where converted code will write results"
             )
             target_schema = st.text_input(
                 "Target Schema",
-                value="default",
+                value=os.getenv("TARGET_SCHEMA", "default"),
                 help="Schema where results will be written"
             )
         
@@ -1211,8 +1218,9 @@ def main():
         st.divider()
         st.subheader("  Save to Workspace")
         
-        # Use a shared location for all conversions
-        user_home = "/Workspace/Shared/sas_conversions"
+        # Use a shared location with user prefix for all conversions
+        user_prefix = os.getenv("USER_PREFIX", "user")
+        user_home = f"/Workspace/Shared/sas_conversions_{user_prefix}"
         
         # Auto-generate folder name with timestamp (format: 20251127_195345)
         auto_folder_name = datetime.datetime.now().strftime('%Y%m%d_%H%M%S')
@@ -1327,7 +1335,7 @@ def main():
                     st.success(f" Saved {len(saved_files)} file(s) to workspace!")
                     
                     st.info(f"""
-  **Location:** `/Workspace/Shared/sas_conversions/{safe_folder_name}/`
+  **Location:** `/Workspace/Shared/sas_conversions_{user_prefix}/{safe_folder_name}/`
 
 **Files saved:**
 {chr(10).join(f'- {f}' for f in saved_files)}
@@ -1335,7 +1343,7 @@ def main():
 **To access your files:**
 1. Click "Workspace" in the left sidebar
 2. Navigate to "Shared" folder
-3. Open: `sas_conversions/{safe_folder_name}`
+3. Open: `sas_conversions_{user_prefix}/{safe_folder_name}`
 """)
 
 
