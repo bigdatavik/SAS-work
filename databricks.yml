@@ -3,21 +3,25 @@
 # This project demonstrates how Assistant Instructions accelerate SAS code migration
 
 bundle:
-  name: sas-payer-migration-demo
+  name: ${var.user_prefix}-sas-payer-migration-demo
 
 variables:
+  user_prefix:
+    description: User prefix to avoid naming conflicts in shared workspace (first name only)
+    default: user
+
   source_catalog:
     description: Source catalog with existing gold tables
-    default: payer_dev
+    default: ${var.user_prefix}_payer_dev
 
   target_catalog:
     description: Target catalog for converted analytical outputs
-    default: payer_analyst_dev
+    default: ${var.user_prefix}_payer_analyst_dev
 
   # Volume configuration for SAS source files
   volume_catalog:
     description: Catalog containing SAS source file volume
-    default: payer_dev
+    default: ${var.user_prefix}_payer_dev
 
   volume_schema:
     description: Schema containing SAS source file volume
@@ -33,7 +37,7 @@ variables:
 
 workspace:
   host: https://adb-984752964297111.11.azuredatabricks.net
-  profile: DEFAULT
+  profile: DEFAULT_azure
 
 targets:
   dev:
@@ -63,16 +67,19 @@ sync:
 resources:
   apps:
     sas_converter:
-      name: "sas-converter"
+      name: "${var.user_prefix}-sas-converter"
       description: "SAS to Databricks Code Converter"
       source_code_path: ./dashboard
 
   jobs:
     setup_payer_demo:
-      name: "[${bundle.target}] Setup Payer Migration Demo"
+      name: "[${bundle.target}] ${var.user_prefix} Setup Payer Migration Demo"
       tasks:
         - task_key: setup_catalogs_and_data
           notebook_task:
             notebook_path: /Workspace/Users/${workspace.current_user.userName}/.bundle/${bundle.name}/dev/files/notebooks/00c_setup_with_inline_data
             source: WORKSPACE
+            base_parameters:
+              source_catalog: ${var.source_catalog}
+              target_catalog: ${var.target_catalog}
           existing_cluster_id: ${var.cluster_id}
